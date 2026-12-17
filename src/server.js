@@ -1,5 +1,6 @@
 import express from 'express';
 import eventsRouter from './routes/events.js';
+import registrationsRouter from './routes/registrations.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -12,6 +13,7 @@ app.get('/health', (req, res) => {
 });
 
 app.use(eventsRouter);
+app.use(registrationsRouter);
 
 // express.json() throws on a malformed body: answer with JSON instead of an HTML error page
 app.use((err, req, res, next) => {
