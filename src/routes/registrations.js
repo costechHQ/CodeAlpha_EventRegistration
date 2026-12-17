@@ -14,6 +14,15 @@ const insertRegistration = db.query(`
   RETURNING code, event_id, name, email, created_at
 `);
 
+const findByCode = db.query(`
+  SELECT r.code, r.name, r.email, r.created_at,
+         e.id AS event_id, e.title AS event_title, e.location AS event_location, e.starts_at AS event_starts_at
+  FROM registrations r
+  JOIN events e ON e.id = r.event_id
+  WHERE r.code = ?
+`);
+const deleteByCode = db.query('DELETE FROM registrations WHERE code = ?');
+
 // A transaction runs the checks and the insert as one unit, so two people
 // can never take the last seat at the same time
 const register = db.transaction((eventId, name, email) => {
@@ -51,6 +60,27 @@ router.post('/api/events/:id/register', (req, res) => {
   }
 
   res.status(201).json(result.body);
+});
+
+router.get('/api/registrations/:code', (req, res) => {
+  const registration = findByCode.get(req.params.code);
+
+  if (!registration) {
+    return res.status(404).json({ error: 'Registration not found' });
+  }
+
+  res.json(registration);
+});
+
+// deleting the row frees the seat, because seats_left is counted from the rows
+router.delete('/api/registrations/:code', (req, res) => {
+  const { changes } = deleteByCode.run(req.params.code);
+
+  if (changes === 0) {
+    return res.status(404).json({ error: 'Registration not found' });
+  }
+
+  res.status(204).end();
 });
 
 export default router;
